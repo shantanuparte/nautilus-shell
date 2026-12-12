@@ -2,6 +2,7 @@
 #include <stdlib.h>
 #include <string.h>
 #include <unistd.h>
+#include <sys/wait.h>
 
 #define BUFFER_SIZE 1024
 #define TOKEN_BUFFER 64
@@ -52,12 +53,13 @@ char **token_args(char *somethihng)
         if (pos >= (tok_buff - 1))
         {
             tok_buff += TOKEN_BUFFER;
-            arr_of_tokens = realloc(arr_of_tokens, tok_buff);
+            arr_of_tokens = realloc(arr_of_tokens, sizeof(char *) * tok_buff);
         }
 
         if (arr_of_tokens == NULL)
         {
             fprintf(stderr, "Error reallocatinng\n");
+            free(arr_of_tokens);
             exit(EXIT_FAILURE);
         }
 
@@ -69,14 +71,53 @@ char **token_args(char *somethihng)
     return arr_of_tokens;
 }
 
-int execute_xe(char **something)
+int execute_xe(char **args)
 {
-    int i = 0;
-    while (something[i] != NULL)
-    {
-        printf("%s\n", something[i]);
+    pid_t child_id = fork();
 
-        i++;
+    if (child_id < 0)
+    {
+        fprintf(stderr, "Fork stopped working");
+        return 1;
+    }
+
+        if (child_id == 0)
+    {
+        // The clone process
+        execvp(args[0], args);
+
+        fprintf(stderr, "Coulnd't run the command:%s\n", args[0]);
+        exit(EXIT_FAILURE);
+    }
+
+    // In parent wait till the child is finished or gives error
+
+    int status = 0;
+    while (1)
+    {
+        pid_t done_pid = waitpid(child_id, &status, WUNTRACED);
+        if (done_pid < 0)
+        {
+            fprintf(stderr, "erro rin child");
+            break;
+        }
+
+        if (WIFEXITED(status))
+        {
+            printf("Child wrapped up with code %d\n", WEXITSTATUS(status));
+            break;
+        }
+
+        if (WIFSIGNALED(status))
+        {
+            printf("Child get taken out by signal %d\n", WTERMSIG(status));
+            break;
+        }
+
+        if (WIFSTOPPED(status))
+        {
+            printf("Child paused on signal %d, still hanging around....\n", WSTOPSIG(status));
+        }
     }
 
     return 1;
@@ -97,6 +138,8 @@ int main(int argc, char const *argv[])
 
         arguments = token_args(input); // tokenize the input into arguemnts
         execution_status = execute_xe(arguments);
+        free(input);
+        free(arguments);
 
     } while (execution_status);
 
