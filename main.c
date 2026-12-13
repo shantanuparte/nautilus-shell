@@ -7,6 +7,12 @@
 #define BUFFER_SIZE 1024
 #define TOKEN_BUFFER 64
 
+int command_cd(char **args);
+int command_help(char **args);
+int command_exit(char **args);
+
+char *build_in_command[] = {"cd", "help", "exit"};
+
 char *read_input()
 {
 
@@ -81,7 +87,7 @@ int execute_xe(char **args)
         return 1;
     }
 
-        if (child_id == 0)
+    if (child_id == 0)
     {
         // The clone process
         execvp(args[0], args);
@@ -104,7 +110,7 @@ int execute_xe(char **args)
 
         if (WIFEXITED(status))
         {
-            printf("Child wrapped up with code %d\n", WEXITSTATUS(status));
+
             break;
         }
 
@@ -114,12 +120,57 @@ int execute_xe(char **args)
             break;
         }
 
-        if (WIFSTOPPED(status))
+        
+    }
+
+    return 1;
+}
+
+int (*build_fnc[])(char **) = {
+    &command_cd,
+    &command_help,
+    &command_exit};
+
+int array_size()
+{
+    return sizeof(build_fnc) / sizeof(build_fnc[0]); // array is pointer so no need for []
+}
+
+int execute_both(char **args)
+{
+    int i;
+
+    // if not arguments is empty then continue the loop
+    if (args[0] == NULL)
+    {
+        return 1;
+    }
+
+    for (int i = 0; i < array_size(); i++)
+    {
+        if (strcmp(args[0], build_in_command[i]) == 0)
         {
-            printf("Child paused on signal %d, still hanging around....\n", WSTOPSIG(status));
+            return (*build_fnc[i])(args);
         }
     }
 
+    return execute_xe(args);
+}
+
+int command_cd(char **args)
+{
+    printf("Cd is working\n");
+    return 1;
+}
+
+int command_exit(char **args)
+{
+    return 0;
+}
+
+int command_help(char **args)
+{
+    printf("command help working \n");
     return 1;
 }
 
@@ -134,10 +185,9 @@ int main(int argc, char const *argv[])
     {
         printf("Nauttilus$hell > ");
         input = read_input();
-        printf("%s\n", input);
 
         arguments = token_args(input); // tokenize the input into arguemnts
-        execution_status = execute_xe(arguments);
+        execution_status = execute_both(arguments);
         free(input);
         free(arguments);
 
