@@ -59,14 +59,15 @@ char **token_args(char *somethihng)
         if (pos >= (tok_buff - 1))
         {
             tok_buff += TOKEN_BUFFER;
-            arr_of_tokens = realloc(arr_of_tokens, sizeof(char *) * tok_buff);
-        }
+            char **temp = realloc(arr_of_tokens, sizeof(char *) * tok_buff);
+            if (temp == NULL)
+            {
+                fprintf(stderr, "Error realloc\n");
+                free(arr_of_tokens);
+                exit(EXIT_FAILURE);
+            }
 
-        if (arr_of_tokens == NULL)
-        {
-            fprintf(stderr, "Error reallocatinng\n");
-            free(arr_of_tokens);
-            exit(EXIT_FAILURE);
+            arr_of_tokens = temp;
         }
 
         tok = strtok(NULL, token_sepration);
@@ -110,7 +111,6 @@ int execute_xe(char **args)
 
         if (WIFEXITED(status))
         {
-
             break;
         }
 
@@ -119,8 +119,6 @@ int execute_xe(char **args)
             printf("Child get taken out by signal %d\n", WTERMSIG(status));
             break;
         }
-
-        
     }
 
     return 1;
@@ -159,18 +157,37 @@ int execute_both(char **args)
 
 int command_cd(char **args)
 {
-    printf("Cd is working\n");
+    if (args[1] == NULL)
+    {
+        fprintf(stderr, "Expected a path argument \n");
+    }
+    else
+    {
+        if (chdir(args[1]) != 0)
+        {
+            fprintf(stderr, "No such directory present\n");
+        }
+    }
     return 1;
 }
 
 int command_exit(char **args)
 {
+
     return 0;
 }
 
 int command_help(char **args)
 {
-    printf("command help working \n");
+    int i;
+    printf("|=== NAUTILUS SHELL ===|\n");
+    printf("A Simple Shell by Shan\n");
+    printf("These are some build in ones");
+
+    printf("cd: (Change directory) Used to change director by adding the file path as argument\n");
+    printf("help: You're heere darling ¯\\_(ツ)_/¯ \n");
+    printf("exit: to exit the Shell\n");
+
     return 1;
 }
 
